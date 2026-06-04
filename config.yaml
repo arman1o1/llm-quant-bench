@@ -1,0 +1,73 @@
+# =============================================================================
+# Comparative Quantization Benchmark Suite — Configuration
+# =============================================================================
+
+# Base model to quantize (HuggingFace model ID or local path)
+base_model: "Qwen/Qwen3-0.6B"
+
+# Output directories
+output_dir: "./results"
+models_dir: "./results/models"
+benchmarks_dir: "./results/benchmarks"
+evals_dir: "./results/evals"
+
+# ---------------------------------------------------------------------------
+# Quantization settings
+# ---------------------------------------------------------------------------
+quantization:
+  calibration_dataset: "wikitext"
+  calibration_dataset_config: "wikitext-2-raw-v1"
+  num_calibration_samples: 256
+  max_seq_length: 4096
+  schemes:
+    - name: "GPTQ-W4A16"
+      modifier: "GPTQModifier"
+      scheme: "W4A16"
+    - name: "GPTQ-W8A16"
+      modifier: "GPTQModifier"
+      scheme: "W8A16"
+    - name: "AWQ-W4A16"
+      modifier: "AWQModifier"
+      scheme: "W4A16"
+    - name: "FP8"
+      modifier: "QuantizationModifier"
+      scheme: "FP8_DYNAMIC"
+
+# ---------------------------------------------------------------------------
+# Serving settings (vLLM)
+# ---------------------------------------------------------------------------
+serving:
+  host: "0.0.0.0"
+  port: 8000
+  dtype: "float32"          # Use "auto" for GPU
+  device: "cpu"             # Use "cuda" for GPU
+  max_model_len: 2048
+  startup_timeout: 300      # Seconds to wait for server health
+  extra_args: []            # Additional vllm serve args, e.g. ["--tensor-parallel-size", "2"]
+
+# ---------------------------------------------------------------------------
+# Benchmarking settings
+# ---------------------------------------------------------------------------
+benchmark:
+  base_url: "http://localhost:8000"
+  served_model_name: "benchmark-model"
+  guidellm:
+    profile: "synchronous"
+    max_requests: 30
+    data: "prompt_tokens=32,output_tokens=16,samples=32"
+  lm_eval:
+    tasks:
+      - "hellaswag"
+    limit: 100               # Examples per task (20 in lab, 100+ for meaningful results)
+    num_fewshot: 0
+    num_concurrent: 1
+
+# ---------------------------------------------------------------------------
+# Perplexity evaluation
+# ---------------------------------------------------------------------------
+perplexity:
+  dataset: "wikitext"
+  dataset_config: "wikitext-2-raw-v1"
+  split: "test"
+  max_tokens: 5000
+  stride: 512

@@ -1,0 +1,25 @@
+# Core
+torch
+transformers>=4.52.1
+
+# Quantization
+llmcompressor
+compressed-tensors
+datasets
+
+# Serving (client-side)
+openai
+requests
+
+# Benchmarking
+guidellm
+lm_eval[api]
+
+# Plotting
+matplotlib
+
+# Misc
+huggingface_hub
+
+# Config
+pyyaml
