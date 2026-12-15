@@ -1,58 +1,76 @@
-# Comparative Quantization Benchmark Suite
+# Comparative Quantization Benchmark Suite (`llm-quant-bench`)
 
-A comprehensive benchmarking framework for evaluating and comparing post-training quantization (PTQ) techniques on Large Language Models (LLMs). The suite automates model quantization via llmcompressor, serving via vLLM, profiling via guidellm and lm-eval, and generates visualization dashboards and Pareto plots comparing model throughput, latency, accuracy, and size.
+A benchmarking framework for evaluating and comparing post-training quantization (PTQ) schemes on Large Language Models (GPTQ, AWQ, FP8). It automates quantization via `llmcompressor`, local OpenAI-compatible serving via `vLLM`, throughput/latency profiling via `guidellm`, downstream accuracy evaluation via `lm-eval`, and headless Pareto frontier and Markdown reporting.
 
-## Project Structure
+## Architecture
 
-- **config.yaml**: Main configuration file for quantization, serving, benchmarking, and perplexity evaluations.
-- **run_all.py**: CLI orchestrator that executes the entire benchmarking pipeline or individual steps.
-- **quantize.py**: Performs post-training quantization on base models using configured schemes (e.g., GPTQ, AWQ, FP8).
-- **serve.py**: Programmatic server manager to start and stop local vLLM instances for serving quantized models.
-- **benchmark.py**: Runs throughput/latency profiling using guidellm and evaluates downstream accuracy using lm_eval.
-- **plot.py**: Generates Pareto frontier charts, performance dashboards, and Markdown comparison tables.
-- **utils.py**: Utility functions for configuration loading, model size inspection, and benchmark log parsing.
-- **test_suite.py**: Portable local test suite to verify the repository's modules and configurations without GPU dependencies.
-
-## Setup and Installation
-
-1. Create and activate a virtual environment:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## Running the Application
-
-To run the entire end-to-end quantization and benchmarking pipeline:
-```bash
-python run_all.py
+```text
+├── config.yaml                      # Default PTQ, vLLM serving, benchmark, and perplexity config
+└── src/llm_quant_bench/
+    ├── config.py                    # YAML loader and schema validator
+    ├── parsers.py                   # Model size inspection, guidellm & lm-eval parsers
+    ├── perplexity.py                # Lazy-loaded sliding-window perplexity evaluator
+    ├── quantize.py                  # llmcompressor oneshot PTQ automator
+    ├── serve.py                     # vLLM subprocess lifecycle manager & health polling
+    ├── benchmark.py                 # guidellm + lm-eval orchestration
+    ├── plot.py                      # Headless Pareto chart, 2x2 dashboard, Markdown comparison
+    └── cli.py                       # Unified `llm-quant-bench` CLI (`validate`, `run`, `plot`)
 ```
 
-To run individual steps of the pipeline, use the `--step` parameter:
+## Installation
+
+Requires Python 3.10+.
+
 ```bash
-# Run quantization only
-python run_all.py --step quantize
+# Core config validation, parsers, serving manager, and plotting (lightweight)
+pip install -e .
 
-# Run benchmarking only (requires quantization to be run first)
-python run_all.py --step benchmark
+# With quantization dependencies (torch, transformers, llmcompressor, datasets)
+pip install -e ".[quant]"
 
-# Generate plots and reports only (requires benchmark outputs)
-python run_all.py --step plot
+# With serving benchmark dependencies (guidellm, lm-eval, openai)
+pip install -e ".[bench]"
+
+# Full suite (quantization + benchmarking)
+pip install -e ".[quant,bench]"
+
+# Development & offline tests (pytest, ruff, mypy)
+pip install -e ".[dev]"
 ```
 
-A custom configuration file can be specified using `--config`:
+Using `uv`:
+
 ```bash
-python run_all.py --config my_config.yaml
+uv venv
+uv pip install -e ".[dev]"
 ```
 
-## Testing
+## CLI Usage
 
-To run the offline test suite and verify the integrity of the configuration files, CLI parsers, plotting logic, and module structure:
 ```bash
-python test_suite.py
+# Validate config.yaml before burning GPU time
+llm-quant-bench validate --config config.yaml
+
+# Run the full pipeline (quantize -> benchmark -> plot)
+llm-quant-bench run --config config.yaml
+
+# Run individual steps
+llm-quant-bench run --step quantize --config config.yaml
+llm-quant-bench run --step benchmark --config config.yaml
+llm-quant-bench plot --config config.yaml
 ```
+
+You can also invoke the CLI via `python -m llm_quant_bench`.
+
+## Development & Testing
+
+```bash
+ruff check src tests
+ruff format --check src tests
+mypy src
+pytest
+```
+
+## License
+
+MIT License – see [LICENSE](LICENSE).

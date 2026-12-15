@@ -1,0 +1,95 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llm-quant-bench"
+version = "0.2.0"
+description = "Comparative post-training quantization (PTQ) benchmark suite for LLMs with vLLM serving, guidellm/lm-eval profiling, and Pareto visualization."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Arman" }
+]
+keywords = ["llm", "quantization", "ptq", "vllm", "benchmark", "pareto"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "pyyaml>=6.0",
+    "requests>=2.31",
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+quant = [
+    "torch>=2.1",
+    "transformers>=4.52.1",
+    "llmcompressor>=0.3",
+    "compressed-tensors>=0.8",
+    "datasets>=2.18",
+    "huggingface_hub>=0.23",
+]
+bench = [
+    "guidellm>=0.2",
+    "lm-eval[api]>=0.4",
+    "openai>=1.30",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6.0",
+    "mypy>=1.10",
+    "types-PyYAML>=6.0",
+    "types-requests>=2.31",
+]
+
+[project.scripts]
+llm-quant-bench = "llm_quant_bench.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/arman1o1/llm-quant-bench"
+Repository = "https://github.com/arman1o1/llm-quant-bench"
+Issues = "https://github.com/arman1o1/llm-quant-bench/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_quant_bench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_configs = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = [
+    "torch.*",
+    "transformers.*",
+    "datasets.*",
+    "huggingface_hub.*",
+    "llmcompressor.*",
+    "lm_eval.*",
+    "matplotlib.*",
+]
+ignore_missing_imports = true
